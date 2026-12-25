@@ -2,20 +2,27 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reunbox</title>
+<title>Reunbox — Find your next phone</title>
+<meta name="theme-color" content="#f5f4f1">
+<meta name="description" content="Explore new and refurbished smartphones, compare devices, save your favourites and track your orders with Reunbox.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=Sora:wght@600..800&display=swap">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/premium.css">
+<body data-preview="{% if client_preview %}1{% else %}0{% endif %}">
 <header>
-  <a class="logo" href="#">reunbox</a>
+  <a class="logo" href="#" aria-label="Reunbox home">reunbox<span class="brand-dot">.</span></a>
   <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span><span>Menu</span></button>
-  <nav id="site-nav" aria-label="Main navigation"><a href="#">Store</a><a href="#new">New phones</a><a href="#refurbished">Refurbished phones</a><a href="#track">Track order</a><a href="#saved">Saved</a><a href="#bag">Bag</a><a id="acct" href="#signin">Sign in</a></nav>
+  <nav id="site-nav" aria-label="Main navigation"><a href="#">Store</a><a href="#new">New phones</a><a href="#refurbished">Refurbished phones</a><a href="#track">Track order</a><a href="#saved">Saved <span class="nav-count" id="saved-count" hidden></span></a><a href="#compare">Compare <span class="nav-count" id="compare-count" hidden></span></a><a href="#bag">Bag <span class="nav-count" id="bag-count" hidden></span></a><a id="acct" href="#signin">Sign in</a></nav>
 </header>
-{% if client_preview %}<aside style="background:#ffedc1;color:#493900;padding:8px 16px;text-align:center;font:14px Manrope,sans-serif">Client preview · Sample products · Payments disabled. Use fictional information only.</aside>{% endif %}
-<main id="m"></main>
-<footer>Reunbox · Delivering across Gujarat</footer>
+{% if client_preview %}<aside class="preview-notice">Client preview · Sample products · Payments disabled. Use fictional information only.</aside>{% endif %}
+<main id="m" aria-live="off"><div class="loading-state"><span class="loading-ring"></span><span>Loading the collection…</span></div></main>
+<footer class="site-footer"><div class="footer-content"><div><a class="logo" href="#">reunbox<span class="brand-dot">.</span></a><p>New and refurbished devices, delivered across Gujarat.</p></div><div><h3>Explore</h3><a href="#new">New phones</a><a href="#refurbished">Refurbished phones</a><a href="#compare">Compare phones</a></div><div><h3>Your account</h3><a href="#saved">Saved devices</a><a href="#track">Track order</a><a href="#account">My account</a></div></div><div class="footer-bottom"><span>Reunbox</span><span>Delivery across Gujarat, India</span></div></footer>
+<div id="toast" role="status" aria-live="polite"></div><button type="button" id="back-top" aria-label="Back to top" hidden>↑</button>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="/static/menu.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/shopping.js"></script>
 <script src="/static/account.js"></script>
 <script src="/static/cinema.js"></script>
+</body>
 </html>

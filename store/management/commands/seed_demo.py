@@ -6,7 +6,8 @@ from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageColor, ImageFilter
+from math import sin, cos, sqrt
 
 from store.models import STAGES, Order, Phone
 
@@ -20,19 +21,62 @@ PHONES = [
 ]
 
 def picture(colour, view):
-    img = Image.new("RGB", (600, 800), "white")
+    """Render original, fictional preview device artwork on transparent canvas."""
+    W, H = 600, 800
+    base = ImageColor.getrgb(colour)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    x0, y0, x1, y1 = (140, 43, 460, 755) if view != "side" else (276, 43, 324, 755)
+    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle((x0 + 6, y0 + 14, x1 + 12, y1 + 14), 42 if view != "side" else 23, fill=(0,0,0,70))
+    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(14)))
     d = ImageDraw.Draw(img)
+    def tone(factor, light=0):
+        return tuple(max(0, min(255, int(c*factor+light))) for c in base)
+    d.rounded_rectangle((x0, y0, x1, y1), 42 if view != "side" else 23, fill=tone(.64, 24), outline=tone(1.15, 50), width=3)
     if view == "side":
-        d.rounded_rectangle((280, 80, 320, 720), 20, fill=colour)
+        d.rounded_rectangle((x0+6,y0+5,x1-6,y1-5),17,fill=tone(1.05,25))
+        d.rounded_rectangle((x1-8,y0+135,x1,y0+220),4,fill=tone(.55,18))
+        d.rounded_rectangle((x0-3,y0+90,x0+5,y0+164),4,fill=tone(.55,18))
+    elif view == "front":
+        box = (x0+9,y0+9,x1-9,y1-9)
+        w, h = box[2]-box[0], box[3]-box[1]
+        screen = Image.new("RGB",(w,h))
+        pixels = screen.load()
+        for y in range(h):
+            for x in range(w):
+                u,v=x/w,y/h
+                ripple=(sin(18*sqrt((u-.23)**2+(v-.88)**2)-v*5)+1)/2
+                glow=max(0,1-sqrt((u-.75)**2+(v-.28)**2))
+                pixels[x,y]=tuple(min(255,int(8+c*(.24+.72*glow)+ripple**8*100+glow*30)) for c in base)
+        mask=Image.new("L",(w,h))
+        ImageDraw.Draw(mask).rounded_rectangle((0,0,w-1,h-1),34,fill=255)
+        img.paste(screen,(box[0],box[1]),mask)
+        d=ImageDraw.Draw(img)
+        d.rounded_rectangle((266,70,334,91),10,fill="#0c1010")
+        d.ellipse((317,76,327,86),fill="#263845")
+        d.rounded_rectangle((251,726,349,730),2,fill="#d7d7d0")
     else:
-        d.rounded_rectangle((140, 60, 460, 740), 48, fill=colour)
-        if view == "front":
-            d.rounded_rectangle((155, 75, 445, 725), 36, fill="#0d0d10")
-        else:
-            for y in (100, 200):
-                d.ellipse((175, y, 255, y + 80), fill="#050505", outline="#999999", width=5)
-    out = BytesIO()
-    img.save(out, "PNG")
+        w,h=x1-x0-8,y1-y0-8
+        shell=Image.new("RGB",(w,h));pixels=shell.load()
+        for y in range(h):
+            for x in range(w):
+                u,v=x/w,y/h
+                light=0.8+0.42*(1-v)+0.3*cos(u*4+v*1.2)
+                pixels[x,y]=tone(light,18)
+        mask=Image.new("L",(w,h));ImageDraw.Draw(mask).rounded_rectangle((0,0,w-1,h-1),38,fill=255)
+        img.paste(shell,(x0+4,y0+4),mask)
+        d=ImageDraw.Draw(img)
+        d.rounded_rectangle((162,67,325,229),29,fill=tone(.75,32),outline=tone(1.1,72),width=2)
+        for cx,cy in ((204,109),(282,149),(204,188)):
+            d.ellipse((cx-30,cy-30,cx+30,cy+30),fill="#1c2324",outline=tone(1.2,75),width=3)
+            d.ellipse((cx-23,cy-23,cx+23,cy+23),fill="#0d1215")
+            d.ellipse((cx-15,cy-15,cx+15,cy+15),fill="#203740")
+            d.ellipse((cx-7,cy-7,cx+7,cy+7),fill="#0b1418")
+            d.ellipse((cx-11,cy-13,cx-4,cy-6),fill="#608a91")
+        d.ellipse((289,191,307,209),fill="#e4d8a2")
+        d.rounded_rectangle((267,407,333,411),2,fill=tone(.55,40))
+    out=BytesIO()
+    img.save(out,"PNG", optimize=True)
     return ContentFile(out.getvalue())
 
 class Command(BaseCommand):

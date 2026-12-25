@@ -4,10 +4,10 @@ const data=form=>Object.fromEntries(new FormData(form));
 const names={name:'Name',mobile:'Mobile number',line:'Delivery address',city:'City',pin:'PIN code'};
 async function navState(){
   const u=await api('me');
-  document.getElementById('acct').textContent=u.username?'My account':'Sign in';
+  const a=document.getElementById('acct');a.textContent=u.username?'My account':'Sign in';a.href=u.username?'#account':'#signin';
 }
 login=function(then,create){
-  m.innerHTML=`<div class="auth panel"><h1>${create?'Create account':'Sign in'}</h1><form id="af">
+  m.innerHTML=`<div class="auth panel"><p class="eyebrow">Reunbox account</p><h1>${create?'Create account':'Sign in'}</h1><form id="af">
     ${create?field('username','Username (3 to 20 letters or numbers)'):''}
     ${field('email','Email','','email')}${field('password','Password','','password')}
     <p class="error" role="alert"></p><button>${create?'Create account':'Sign in'}</button></form>
@@ -37,7 +37,7 @@ async function account(){
   </div></div>`;
   m.querySelectorAll('form').forEach(f=>f.onsubmit=run(async()=>{
     await api('account',{action:f.dataset.action,...data(f)});
-    alert('Saved');account();
+    toast('Changes saved');account();
   }));
   m.querySelectorAll('[data-do]').forEach(b=>b.onclick=run(async()=>{
     if(b.dataset.do==='delete'&&!confirm('Remove this address?'))return;
@@ -54,13 +54,13 @@ catalogue=r=>r==='account'?account():r==='signin'?login(()=>location.hash='accou
 checkout=async direct=>{
   await oldCheckout(direct);
   const form=$('#f');
-  if(!form)return;
+  if(!form||!form.closest('.checkout-summary'))return;
   form.insertAdjacentHTML('beforeend','<label class="check"><input type="checkbox" id="keep"> Save this address</label>');
   form.addEventListener('submit',run(async()=>{
     const a=data(form);
     if($('#keep')?.checked&&(await api('me')).username)await api('account',{action:'address',...a});
   }));
-  if(!(await api('me')).username)return;
+  if(!(await api('me')).username||!form.isConnected)return;
   const list=(await api('account')).addresses;
   if(!list.length||!form.isConnected)return;
   form.insertAdjacentHTML('beforebegin',`<label>Saved address <select id="pick">${list.map((a,i)=>`<option value="${i}">${h(a.name)}, ${h(a.line)}</option>`).join('')}</select></label>`);
@@ -68,5 +68,5 @@ checkout=async direct=>{
   $('#pick').onchange=fill;fill();
 };
 addEventListener('hashchange',navState);
-navState();route();
+navState().catch(()=>{});route();
 })();

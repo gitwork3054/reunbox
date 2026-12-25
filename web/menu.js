@@ -1,7 +1,7 @@
 (() => {
   const toggle = document.getElementById('menu-toggle');
   const nav = document.getElementById('site-nav');
-  const mobile = matchMedia('(max-width:900px)');
+  const mobile = matchMedia('(max-width:1140px)');
   if (!toggle || !nav) return;
   const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
   function setOpen(open, restoreFocus = false) {

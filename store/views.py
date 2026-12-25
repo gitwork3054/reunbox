@@ -124,6 +124,17 @@ def handle(request, name, b):
     total = shipping + sum(i["price"] * i["qty"] for i in items)
     key = f"{b['key']}:{total}"
     o = Order.objects.filter(user=u, key=key).first()
+    if settings.CLIENT_PREVIEW:
+        if b.get("demo") is not True:
+            raise Fail("This preview does not accept real payments", 503)
+        if not o:
+            ref = "RBDEMO" + secrets.token_hex(5).upper()
+            o = Order.objects.create(ref=ref, user=u, key=key, rzp="demo_" + ref,
+                items=items, address=a, shipping=shipping, total=total,
+                status="Preparing order", history=[{"status": "Demo order created", "at": timezone.now().isoformat()}])
+        return {**view(o), "demo": True}
+    if b.get("demo") is True:
+        raise Fail("Demo orders are available only in client preview", 400)
     if o and o.status != "pending":
         raise Fail("This order is already paid")
     if not o:
