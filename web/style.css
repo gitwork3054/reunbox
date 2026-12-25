@@ -87,3 +87,36 @@ button.link{border:0;width:100%;text-decoration:underline}
   header #site-nav a:hover,header #site-nav a:focus-visible{background:#f3f3f3}
   header #site-nav a+a{border-top:1px solid #f1f1f1}
 }
+
+
+/* Keep catalogue filters aligned at every viewport width. */
+.catalogue-filters{
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) repeat(4,minmax(0,1fr)) minmax(0,1.45fr);
+  gap:10px;
+  align-items:stretch;
+  margin:0 0 24px;
+}
+.catalogue-filters input,.catalogue-filters select{
+  width:100%;
+  min-width:0;
+  max-width:none;
+  height:46px;
+  margin:0;
+  padding:0 12px;
+  border:1px solid #d9d9d9;
+  border-radius:10px;
+  background:#fff;
+  color:#111;
+  font-size:15px;
+  line-height:1.25;
+}
+.catalogue-filters select{padding-right:24px;text-overflow:ellipsis}
+@media(max-width:1024px){
+  .catalogue-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .catalogue-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+  .catalogue-filters #s,.catalogue-filters #sort{grid-column:1/-1}
+  .catalogue-filters input,.catalogue-filters select{font-size:16px}
+}
