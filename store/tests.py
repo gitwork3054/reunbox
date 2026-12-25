@@ -52,3 +52,41 @@ class PreviewCheckoutTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Order.objects.count(), 0)
         gateway.assert_not_called()
+
+
+class AuthenticationFlowTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        from django.test import Client
+        cache.clear()
+        self.client = Client(enforce_csrf_checks=True)
+        self.payload = {"username": "auth_demo", "email": "auth_demo@example.invalid",
+                        "password": "Fictional-Password-42"}
+
+    def post(self, endpoint, payload):
+        token = self.client.get("/api/csrf").json()["token"]
+        return self.client.post("/api/" + endpoint, payload, content_type="application/json",
+                                HTTP_X_CSRFTOKEN=token)
+
+    def test_register_login_logout_and_session(self):
+        response = self.post("register", self.payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/me").json()["username"], "auth_demo")
+        self.assertEqual(self.client.get("/api/account").status_code, 200)
+        self.assertEqual(self.post("account", {"action": "logout"}).status_code, 200)
+        self.assertEqual(self.client.get("/api/me").json(), {})
+        for identifier in ("AUTH_DEMO@example.invalid", "auth_demo"):
+            self.assertEqual(self.post("login", {"email": identifier, "password": self.payload["password"]}).status_code, 200)
+            self.assertEqual(self.client.get("/api/account").json()["username"], "auth_demo")
+            self.post("account", {"action": "logout"})
+
+    def test_invalid_duplicate_and_csrf_protection(self):
+        self.assertEqual(self.client.post("/api/register", self.payload, content_type="application/json").status_code, 403)
+        self.assertEqual(self.post("register", {**self.payload, "password": "short"}).status_code, 400)
+        self.assertEqual(self.post("register", self.payload).status_code, 200)
+        self.assertEqual(self.post("register", self.payload).status_code, 409)
+        self.assertEqual(User.objects.filter(username="auth_demo").count(), 1)
+        self.post("account", {"action": "logout"})
+        self.assertEqual(self.post("login", {"email": "auth_demo", "password": "wrong"}).status_code, 401)
+        self.assertEqual(self.post("login", {"email": "nobody@example.invalid", "password": "wrong"}).status_code, 401)
+        self.assertEqual(self.client.get("/api/me").json(), {})

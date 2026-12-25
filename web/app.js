@@ -1,7 +1,18 @@
 const m=document.getElementById('m'),$=s=>m.querySelector(s);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),rs=n=>'₹'+n.toLocaleString('en-IN');
 const get=k=>{try{const v=JSON.parse(localStorage[k]);return Array.isArray(v)?v:[]}catch{return[]}},set=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{};window.dispatchEvent(new Event('shopchange'))};
-async function api(p,b){const r=await fetch('/api/'+p,b&&{method:'POST',headers:{'content-type':'application/json','X-CSRFToken':document.cookie.match(/csrftoken=(\w+)/)?.[1]},body:JSON.stringify(b)}),d=await r.json();if(!r.ok)throw Error(d.error);return d}
+async function api(p,b){
+ const cookie=()=>document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith('csrftoken='))?.slice(10);
+ const fresh=async()=>{const r=await fetch('/api/csrf',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Could not start a secure session. Please refresh and try again.');return (await r.json()).token};
+ const post=b!==undefined;
+ const send=token=>fetch('/api/'+p,post?{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','X-CSRFToken':token},body:JSON.stringify(b)}:{credentials:'same-origin',cache:'no-store'});
+ let r;
+ try{r=await send(post?(cookie()||await fresh()):undefined);if(post&&r.status===403&&!r.headers.get('content-type')?.includes('application/json'))r=await send(await fresh());}
+ catch(e){throw Error('Unable to connect. Please check your connection and try again.')}
+ let d;try{d=await r.json()}catch{throw Error(r.status===403?'Your secure session expired. Refresh the page and try again.':'The server could not complete the request. Please try again.')}
+ if(!r.ok)throw Error(d.error||'Please try again.');return d;
+}
+
 const run=f=>async e=>{e?.preventDefault();try{await f(e)}catch(x){alert(x.message)}};
 let phones=[];
 const PREVIEW=document.body.dataset.preview==="1";

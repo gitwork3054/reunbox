@@ -5,11 +5,13 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
+from django.middleware.csrf import get_token
 from .models import Order, Phone
 
 E = os.environ
@@ -67,25 +69,46 @@ def handle(request, name, b):
     if name == "me":
         return {"username": u.username} if u.is_authenticated else {}
     if name in ("register", "login"):
-        key = "auth:" + request.META.get("REMOTE_ADDR", "")
+        identifier = str(b.get("email", "")).strip()
+        email, pw = identifier.lower(), str(b.get("password", ""))
+        # Separate limits by identifier so users behind Render's shared proxy
+        # do not exhaust one another's normal sign-in allowance.
+        key = "auth:" + name + ":" + hashlib.sha256(email.encode()).hexdigest()
+        shared = "auth:proxy:" + name + ":" + request.META.get("REMOTE_ADDR", "")
         cache.add(key, 0, 600)
-        if cache.incr(key) > 30:
-            raise Fail("Too many attempts", 429)
-        email, pw = str(b.get("email", "")).strip().lower(), str(b.get("password", ""))
+        cache.add(shared, 0, 600)
+        if cache.incr(key) > 15 or cache.incr(shared) > 150:
+            raise Fail("Too many attempts. Please wait 10 minutes and try again.", 429)
+        if not identifier or not pw or len(identifier) > 254 or len(pw) > 1024:
+            raise Fail("Enter your email or username and password.")
         if name == "register":
-            username = str(b.get("username", ""))
-            if (not re.fullmatch(r"\w{3,20}", username) or not re.fullmatch(r"\S+@\S+\.\S+", email)
-                    or email == E.get("OWNER_EMAIL", "").lower()):
-                raise Fail("Check username and email")
+            username = str(b.get("username", "")).strip()
+            if not re.fullmatch(r"[A-Za-z0-9_]{3,20}", username):
+                raise Fail("Use a username of 3–20 letters, numbers or underscores.")
+            try:
+                validate_email(email)
+            except ValidationError:
+                raise Fail("Enter a valid email address.")
+            if email == E.get("OWNER_EMAIL", "").lower():
+                raise Fail("This email is not available for registration.")
             if User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=username).exists():
-                raise Fail("Account already exists")
+                raise Fail("An account with this email or username already exists. Sign in instead.", 409)
             validate_password(pw)
-            User.objects.create_user(username, email, pw)
-        found = User.objects.filter(email__iexact=email).first()
-        user = found and authenticate(request, username=found.username, password=pw)
-        if not user:
-            raise Fail("Wrong email or password", 401)
-        login(request, user)
+            try:
+                with transaction.atomic():
+                    user = User.objects.create_user(username, email, pw)
+                    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            except IntegrityError:
+                raise Fail("An account with these details already exists. Sign in instead.", 409)
+        else:
+            found = (User.objects.filter(email__iexact=email).first() if "@" in identifier
+                     else User.objects.filter(username__iexact=identifier).first())
+            # Perform password hashing even for an unknown identifier.
+            user = authenticate(request, username=found.username if found else "\x00", password=pw)
+            if not user:
+                raise Fail("Incorrect email/username or password. Please try again.", 401)
+            login(request, user)
+        cache.delete(key)
         return {"username": user.username}
     if not u.is_authenticated:
         raise Fail("Please sign in", 401)
@@ -145,6 +168,10 @@ def handle(request, name, b):
 
 def api(request, name):
     try:
+        if name == "csrf" and request.method == "GET":
+            response = JsonResponse({"token": get_token(request)})
+            response["Cache-Control"] = "no-store"
+            return response
         body = json.loads(request.body or "{}") if request.method == "POST" else {}
         if name not in ("phones", "me") and request.method != "POST":
             raise Fail("POST required", 405)

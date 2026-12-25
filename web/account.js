@@ -6,17 +6,26 @@ async function navState(){
   const u=await api('me');
   const a=document.getElementById('acct');a.textContent=u.username?'My account':'Sign in';a.href=u.username?'#account':'#signin';
 }
-login=function(then,create){
+login=function(then,create=false){
   m.innerHTML=`<div class="auth panel"><p class="eyebrow">Reunbox account</p><h1>${create?'Create account':'Sign in'}</h1><form id="af">
-    ${create?field('username','Username (3 to 20 letters or numbers)'):''}
-    ${field('email','Email','','email')}${field('password','Password','','password')}
-    <p class="error" role="alert"></p><button>${create?'Create account':'Sign in'}</button></form>
-    <button class="link" id="swap">${create?'I already have an account':'Create a new account'}</button></div>`;
-  $('#swap').onclick=()=>login(then,!create);
-  $('#af').onsubmit=async e=>{
-    e.preventDefault();
-    try{await api(create?'register':'login',data(e.target));await navState();then()}
-    catch(x){$('.error').textContent=x.message}
+    ${create?'<label>Username<input name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" required><small>3–20 letters, numbers or underscores.</small></label>':''}
+    <label>${create?'Email':'Email or username'}<input name="email" type="${create?'email':'text'}" autocomplete="${create?'email':'username'}" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
+    <label>Password<input name="password" type="password" autocomplete="${create?'new-password':'current-password'}" ${create?'minlength="8"':''} required>${create?'<small>Use at least 8 characters.</small>':''}</label>
+    <p class="error" role="alert" aria-live="polite"></p><button type="submit">${create?'Create account':'Sign in'}</button></form>
+    <button type="button" class="link" id="swap">${create?'I already have an account':'Create a new account'}</button></div>`;
+  const form=$('#af'),swap=$('#swap'),submit=form.querySelector('button[type=submit]'),error=form.querySelector('.error');
+  let busy=false;
+  swap.onclick=()=>{if(!busy)login(then,!create)};
+  form.onsubmit=async e=>{
+    e.preventDefault();if(busy)return;busy=true;submit.disabled=swap.disabled=true;error.textContent='';
+    submit.textContent=create?'Creating account…':'Signing in…';
+    try{
+      await api(create?'register':'login',data(form));
+      if(!form.isConnected)return;
+      await navState();
+      if(form.isConnected)await then();
+    }catch(x){if(form.isConnected)error.textContent=x.message;}
+    finally{if(form.isConnected){busy=false;submit.disabled=swap.disabled=false;submit.textContent=create?'Create account':'Sign in';}}
   };
 };
 async function account(){
@@ -50,7 +59,7 @@ async function account(){
   });
 }
 const oldCatalogue=catalogue, oldCheckout=checkout;
-catalogue=r=>r==='account'?account():r==='signin'?login(()=>location.hash='account'):oldCatalogue(r);
+catalogue=r=>r==='account'?account():r==='signin'?(async()=>{if((await api('me')).username){location.hash='account';return}login(()=>{location.hash='account'})})():oldCatalogue(r);
 checkout=async direct=>{
   await oldCheckout(direct);
   const form=$('#f');
