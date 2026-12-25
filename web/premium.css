@@ -295,3 +295,11 @@ header:after{content:"";height:2px;position:absolute;bottom:0;left:0;width:100%;
 }
 @keyframes orbit-drift{to{transform:rotate(10deg) scaleY(.8)}}
 @keyframes orbit-drift-alt{to{transform:rotate(53deg) scaleY(.77)}}
+
+
+/* Restore the original full-width monochrome cinematic hero only.
+   The premium catalogue, benefit strip and all other styling stay unchanged. */
+.cine.restored-hero{margin-top:calc(-1 * clamp(16px,3vw,48px));background:#fff;color:#111;line-height:1.6}
+.restored-hero .stage{background:#fff;color:#111}
+.restored-hero .stage.dark{background:#000;color:#fff}
+@media(max-width:600px){.cine.restored-hero{margin-top:-16px}}
