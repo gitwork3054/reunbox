@@ -305,18 +305,16 @@ header:after{content:"";height:2px;position:absolute;bottom:0;left:0;width:100%;
 @media(max-width:600px){.cine.restored-hero{margin-top:-16px}}
 
 /* Compact cinematic home hero: keep all three scroll scenes with less vertical travel. */
-.cine.restored-hero{--compact-stage:clamp(400px,calc(100svh - var(--top,64px)),600px);height:calc(var(--compact-stage) + 100svh);margin-bottom:28px}
+.cine.restored-hero{--compact-stage:clamp(400px,calc(100svh - var(--top,64px)),550px);height:calc(var(--compact-stage) + 75svh);margin-bottom:28px}
 .restored-hero .stage{height:var(--compact-stage);min-height:0;gap:12px;padding:20px 16px}
 .restored-hero .word{font-size:clamp(3.5rem,11vw,8.5rem)}
 .restored-hero .float{height:min(86cqh,410px)}
 .restored-hero .scene:before{width:min(96cqh,90cqw,460px)}
-.restored-hero .line span{margin-bottom:8px}
-.restored-hero .line a{padding:8px 20px}
+.restored-hero .line span{margin-bottom:0}
 @media(max-width:600px){
- .cine.restored-hero{--compact-stage:clamp(350px,calc(100svh - var(--top,64px) - 52px),490px);height:calc(var(--compact-stage) + 90svh);margin-bottom:20px}
+ .cine.restored-hero{--compact-stage:clamp(350px,calc(100svh - var(--top,64px) - 52px),440px);height:calc(var(--compact-stage) + 65svh);margin-bottom:20px}
  .restored-hero .stage{padding:14px 12px;gap:8px}
  .restored-hero .word{font-size:25vw}
  .restored-hero .float{height:min(84cqh,64cqw,320px)}
- .restored-hero .line a{padding:8px 12px;margin:3px 4px;font-size:.85rem}
 }
 @media(prefers-reduced-motion:reduce){.cine.restored-hero{height:auto}}

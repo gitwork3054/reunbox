@@ -31,7 +31,7 @@ function mount(){
       <div class="face front"></div>
       <div class="face back">reunbox<b class="lens" style="top:4%"></b><b class="lens" style="top:18%"></b></div>
     </div></div></div>
-    <p class="line"><span></span><a href="#new">Shop new phones</a><a href="#refurbished">Shop refurbished</a></p>
+    <p class="line"><span></span></p>
   </div></section><section class="benefit-strip"><a href="#new"><span class="benefit-icon">✧</span><span><strong>New devices</strong><small>Explore the latest selection</small></span><span>→</span></a><a href="#refurbished"><span class="benefit-icon">↻</span><span><strong>Refurbished</strong><small>Grade and battery details</small></span><span>→</span></a><a href="#compare"><span class="benefit-icon">≡</span><span><strong>Compare phones</strong><small>Find the right fit for you</small></span><span>→</span></a></section>`);
   const s=main.querySelector('.scene');
   s.onpointerdown=e=>{from=e.clientX-drag;s.setPointerCapture(e.pointerId)};
