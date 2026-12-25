@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reunbox</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=Sora:wght@600..800&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+<header>
+  <a class="logo" href="#">reunbox</a>
+  <nav><a href="#">Store</a><a href="#new">New phones</a><a href="#refurbished">Refurbished phones</a><a href="#track">Track order</a><a href="#saved">Saved</a><a href="#bag">Bag</a><a id="acct" href="#signin">Sign in</a></nav>
+</header>
+{% if client_preview %}<aside style="background:#ffedc1;color:#493900;padding:8px 16px;text-align:center;font:14px Manrope,sans-serif">Client preview · Sample products · Payments disabled. Use fictional information only.</aside>{% endif %}
+<main id="m"></main>
+<footer>Reunbox · Delivering across Gujarat</footer>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/account.js"></script>
+<script src="/static/cinema.js"></script>
+</html>
