@@ -69,3 +69,21 @@ button.link{border:0;width:100%;text-decoration:underline}
 .check input{display:inline;width:auto;margin:0 8px 0 0}
 .error{color:#b00020;min-height:1.6em;margin:0 0 8px}
 @media(max-width:720px){.profile{grid-template-columns:1fr}}
+
+/* Mobile navigation: keep every link accessible without horizontal scrolling. */
+.menu-toggle{display:none}
+@media(max-width:900px){
+  header{flex-wrap:nowrap;padding:10px 16px;gap:12px}
+  .menu-toggle{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;margin:0;padding:8px 14px;background:#fff;color:#111;border:1px solid #ddd;border-radius:99px;font-size:14px;font-weight:700;flex-shrink:0;transform:none}
+  .menu-toggle:hover{transform:none;background:#f5f5f5}
+  .menu-icon{display:flex;flex-direction:column;justify-content:center;gap:4px;width:18px;height:18px}
+  .menu-icon span{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .18s,opacity .18s}
+  .menu-toggle[aria-expanded="true"] .menu-icon span:first-child{transform:translateY(6px) rotate(45deg)}
+  .menu-toggle[aria-expanded="true"] .menu-icon span:nth-child(2){opacity:0}
+  .menu-toggle[aria-expanded="true"] .menu-icon span:last-child{transform:translateY(-6px) rotate(-45deg)}
+  header #site-nav{display:none;position:absolute;top:calc(100% + 8px);left:12px;right:12px;max-width:none;max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px);overflow:auto;overscroll-behavior:contain;flex-direction:column;gap:2px;padding:8px;background:#fff;border:1px solid #eee;border-radius:16px;box-shadow:0 12px 36px #0002;white-space:normal}
+  header #site-nav.is-open{display:flex}
+  header #site-nav a{display:flex;align-items:center;min-height:46px;padding:10px 14px;border-radius:10px;font-size:15px}
+  header #site-nav a:hover,header #site-nav a:focus-visible{background:#f3f3f3}
+  header #site-nav a+a{border-top:1px solid #f1f1f1}
+}
